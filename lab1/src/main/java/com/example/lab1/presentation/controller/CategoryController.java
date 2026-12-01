@@ -2,7 +2,9 @@ package com.example.lab1.presentation.controller;
 
 import com.example.lab1.application.dto.request.CreateCategoryRequest;
 import com.example.lab1.application.dto.response.CategoryDto;
-import com.example.lab1.application.service.CategoryService;
+import com.example.lab1.application.impl.CategoryServiceImpl;
+import com.example.lab1.domain.model.Category;
+import com.example.lab1.presentation.mapper.CategoryMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,17 +18,22 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CategoryController {
 
-    private final CategoryService categoryService;
+    private final CategoryServiceImpl categoryService;
+    private final CategoryMapper categoryMapper;
 
     @PostMapping
     public ResponseEntity<CategoryDto> createCategory(
             @Valid @RequestBody CreateCategoryRequest request
     ) {
-        return new ResponseEntity<>(categoryService.createCategory(request), HttpStatus.CREATED);
+        Category category = categoryMapper.toDomain(request);
+        Category createdCategory = categoryService.createCategory(category);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(categoryMapper.toDto(createdCategory));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<CategoryDto> getCategoryById(@PathVariable UUID id) {
-        return new ResponseEntity<>(categoryService.getCategoryById(id), HttpStatus.OK);
+        return ResponseEntity.ok(categoryMapper.toDto(categoryService.getCategoryById(id)));
     }
 }
