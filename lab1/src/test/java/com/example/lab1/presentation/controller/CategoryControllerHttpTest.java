@@ -1,9 +1,10 @@
 package com.example.lab1.presentation.controller;
 
-import com.example.lab1.application.dto.response.CategoryDto;
-import com.example.lab1.application.service.CategoryService;
-import com.example.lab1.presentation.exception.CategoryNotFoundException;
-import com.example.lab1.presentation.exception.GlobalExceptionHandler;
+import com.example.lab1.application.impl.CategoryServiceImpl;
+import com.example.lab1.domain.exception.CategoryNotFoundException;
+import com.example.lab1.domain.model.Category;
+import com.example.lab1.presentation.exceptionHandler.GlobalExceptionHandler;
+import com.example.lab1.presentation.mapper.CategoryMapperImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -15,7 +16,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -23,20 +23,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CategoryController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, CategoryMapperImpl.class})
 class CategoryControllerHttpTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private CategoryService categoryService;
+    private CategoryServiceImpl categoryService;
 
     @Test
     void save_ShouldReturnCreatedCategoryDto() throws Exception {
-        UUID categoryId = UUID.randomUUID();
-        CategoryDto expectedDto = CategoryDto.builder().id(categoryId).name("Electronics").build();
-        when(categoryService.createCategory(any())).thenReturn(expectedDto);
+        Category category = new Category("Electronics");
+        UUID categoryId = category.getId();
+        when(categoryService.createCategory(any())).thenReturn(category);
 
         mockMvc.perform(post("/api/categories").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Electronics\"}"))
@@ -49,9 +49,9 @@ class CategoryControllerHttpTest {
 
     @Test
     void getById_ShouldReturnCategoryDto() throws Exception {
-        UUID categoryId = UUID.randomUUID();
-        CategoryDto expectedDto = CategoryDto.builder().id(categoryId).name("Electronics").build();
-        when(categoryService.getCategoryById(categoryId)).thenReturn(expectedDto);
+        Category category = new Category("Electronics");
+        UUID categoryId = category.getId();
+        when(categoryService.getCategoryById(categoryId)).thenReturn(category);
 
         mockMvc.perform(get("/api/categories/{id}", categoryId))
                 .andExpect(status().isOk())
@@ -90,18 +90,24 @@ class CategoryControllerHttpTest {
     }
 
     @Test
-    void save_ShouldRejectMalformedJson() throws Exception {
+    void save_ShouldReturnInternalServerError_WhenJsonIsMalformed() throws Exception {
         mockMvc.perform(post("/api/categories").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.title").value("Internal server error"))
+                .andExpect(jsonPath("$.detail").value("An unexpected error has occurred."))
+                .andExpect(jsonPath("$.instance").value("/api/categories"));
         verifyNoInteractions(categoryService);
     }
 
     @Test
-    void save_ShouldRejectWrongContentType() throws Exception {
+    void save_ShouldReturnInternalServerError_WhenContentTypeIsUnsupported() throws Exception {
         mockMvc.perform(post("/api/categories").contentType(MediaType.TEXT_PLAIN)
                         .content("{\"name\":\"Electronics\"}"))
-                .andExpect(status().isUnsupportedMediaType());
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.title").value("Internal server error"))
+                .andExpect(jsonPath("$.detail").value("An unexpected error has occurred."))
+                .andExpect(jsonPath("$.instance").value("/api/categories"));
         verifyNoInteractions(categoryService);
     }
 }

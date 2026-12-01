@@ -2,7 +2,6 @@ package com.example.lab1.infrastructure.repository;
 
 import com.example.lab1.domain.model.Category;
 import com.example.lab1.domain.model.Product;
-import com.example.lab1.presentation.exception.ProductNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
@@ -15,7 +14,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class ProductRepositoryInMemoryImplTest {
+class ProductRepositoryInMemoryImplTest {
 
     private ProductRepositoryInMemoryImpl productRepository;
     private Category category;
@@ -103,16 +102,14 @@ public class ProductRepositoryInMemoryImplTest {
         productRepository.save(product2);
         productRepository.save(product3);
 
-        Pageable firstPageable = PageRequest.of(0, 2);
-        Page<Product> firstPage = productRepository.findAll(firstPageable);
+        Page<Product> firstPage = productRepository.findAll(PageRequest.of(0, 2));
 
         assertEquals(3, firstPage.getTotalElements());
         assertEquals(2, firstPage.getContent().size());
         assertEquals(product1, firstPage.getContent().get(0));
         assertEquals(product2, firstPage.getContent().get(1));
 
-        Pageable secondPageable = PageRequest.of(1, 2);
-        Page<Product> secondPage = productRepository.findAll(secondPageable);
+        Page<Product> secondPage = productRepository.findAll(PageRequest.of(1, 2));
 
         assertEquals(3, secondPage.getTotalElements());
         assertEquals(1, secondPage.getContent().size());
@@ -124,8 +121,7 @@ public class ProductRepositoryInMemoryImplTest {
         Product product = createProduct("Product 1", "Desc 1", BigDecimal.valueOf(10.0), 5);
         productRepository.save(product);
 
-        Pageable pageable = PageRequest.of(5, 10);
-        Page<Product> page = productRepository.findAll(pageable);
+        Page<Product> page = productRepository.findAll(PageRequest.of(5, 10));
 
         assertNotNull(page);
         assertTrue(page.getContent().isEmpty());
@@ -136,7 +132,6 @@ public class ProductRepositoryInMemoryImplTest {
     void update_ShouldUpdateAndReturnProduct_WhenProductExists() {
         Product product = createProduct("Product 1", "Desc 1", BigDecimal.valueOf(10.0), 5);
         productRepository.save(product);
-
         product.setName("Updated Product");
         product.setPrice(BigDecimal.valueOf(25.0));
 
@@ -148,20 +143,17 @@ public class ProductRepositoryInMemoryImplTest {
 
         Optional<Product> found = productRepository.findById(product.getId());
         assertTrue(found.isPresent());
-        assertEquals(product.getId(), found.get().getId());
-        assertEquals("Updated Product", found.get().getName());
+        assertSame(product, found.get());
     }
 
     @Test
-    void update_ShouldThrowProductNotFoundException_WhenProductDoesNotExist() {
+    void update_ShouldInsertProduct_WhenProductDoesNotExist() {
         Product product = createProduct("Product 1", "Desc 1", BigDecimal.valueOf(10.0), 5);
 
-        ProductNotFoundException exception = assertThrows(
-                ProductNotFoundException.class,
-                () -> productRepository.update(product)
-        );
+        Product updated = productRepository.update(product);
 
-        assertTrue(exception.getMessage().contains(product.getId().toString()));
+        assertSame(product, updated);
+        assertEquals(Optional.of(product), productRepository.findById(product.getId()));
     }
 
     @Test
@@ -173,22 +165,16 @@ public class ProductRepositoryInMemoryImplTest {
 
         productRepository.deleteById(product1.getId());
 
-        Optional<Product> found1 = productRepository.findById(product1.getId());
-        assertTrue(found1.isEmpty());
-        Optional<Product> found2 = productRepository.findById(product2.getId());
-        assertTrue(found2.isPresent());
-        assertEquals(product2, found2.get());
+        assertTrue(productRepository.findById(product1.getId()).isEmpty());
+        assertEquals(Optional.of(product2), productRepository.findById(product2.getId()));
     }
 
     @Test
-    void deleteById_ShouldThrowProductNotFoundException_WhenProductDoesNotExist() {
+    void deleteById_ShouldDoNothing_WhenProductDoesNotExist() {
         UUID randomId = UUID.randomUUID();
 
-        ProductNotFoundException exception = assertThrows(
-                ProductNotFoundException.class,
-                () -> productRepository.deleteById(randomId)
-        );
+        assertDoesNotThrow(() -> productRepository.deleteById(randomId));
 
-        assertTrue(exception.getMessage().contains(randomId.toString()));
+        assertTrue(productRepository.findById(randomId).isEmpty());
     }
 }

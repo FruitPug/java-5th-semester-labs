@@ -1,15 +1,12 @@
 package com.example.lab1.application.service;
 
-import com.example.lab1.application.dto.request.CreateCategoryRequest;
-import com.example.lab1.application.dto.response.CategoryDto;
-import com.example.lab1.application.mapper.CategoryMapper;
+import com.example.lab1.application.impl.CategoryServiceImpl;
+import com.example.lab1.domain.exception.CategoryNotFoundException;
 import com.example.lab1.domain.model.Category;
 import com.example.lab1.domain.repository.CategoryRepository;
-import com.example.lab1.presentation.exception.CategoryNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -17,61 +14,48 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class CategoryServiceTest {
 
-    private CategoryService categoryService;
+    private CategoryServiceImpl categoryService;
 
     @Mock
     private CategoryRepository categoryRepository;
 
-    private final CategoryMapper categoryMapper = Mappers.getMapper(CategoryMapper.class);
-
     @BeforeEach
     public void setUp() {
-        categoryService = new CategoryService(categoryRepository, categoryMapper);
+        categoryService = new CategoryServiceImpl(categoryRepository);
     }
 
     @Test
-    void createCategory_ShouldReturnCategoryDto() {
-        CreateCategoryRequest request = new CreateCategoryRequest();
-        request.setName("Electronics");
-
+    void createCategory_ShouldReturnSavedCategory() {
         Category category = new Category("Electronics");
-        CategoryDto expectedDto = CategoryDto.builder()
-                .id(category.getId())
-                .name(category.getName())
-                .build();
+        when(categoryRepository.save(category)).thenReturn(category);
 
-        when(categoryRepository.save(any(Category.class))).thenReturn(category);
+        Category actual = categoryService.createCategory(category);
 
-        CategoryDto actualDto = categoryService.createCategory(request);
-
-        assertEquals(expectedDto, actualDto);
+        assertSame(category, actual);
+        assertEquals("Electronics", actual.getName());
+        verify(categoryRepository).save(category);
     }
 
     @Test
-    void getCategoryById_ShouldReturnCategoryDto() {
+    void getCategoryById_ShouldReturnCategory() {
         Category category = new Category("Electronics");
-        CategoryDto expectedDto = CategoryDto.builder()
-                .id(category.getId())
-                .name(category.getName())
-                .build();
-
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
 
-        CategoryDto actualDto = categoryService.getCategoryById(category.getId());
+        Category actual = categoryService.getCategoryById(category.getId());
 
-        assertEquals(expectedDto, actualDto);
+        assertSame(category, actual);
+        assertEquals("Electronics", actual.getName());
     }
 
     @Test
     void getCategoryById_ShouldThrowCategoryNotFoundException_WhenCategoryDoesNotExist() {
         UUID randomUUID = UUID.randomUUID();
-
         when(categoryRepository.findById(randomUUID)).thenReturn(Optional.empty());
 
         CategoryNotFoundException exception = assertThrows(

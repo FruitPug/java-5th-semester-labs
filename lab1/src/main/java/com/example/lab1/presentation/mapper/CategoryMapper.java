@@ -1,4 +1,4 @@
-package com.example.lab1.application.mapper;
+package com.example.lab1.presentation.mapper;
 
 import com.example.lab1.application.dto.request.CreateCategoryRequest;
 import com.example.lab1.application.dto.response.CategoryDto;
