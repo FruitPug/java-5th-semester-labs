@@ -3,6 +3,8 @@ package com.example.lab1.presentation.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -88,6 +90,30 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableMessage(HttpServletRequest request) {
+        ErrorResponse response = new ErrorResponse(
+                VALIDATION_ERROR,
+                "Invalid request body",
+                HttpStatus.BAD_REQUEST.value(),
+                "The request body is malformed or unreadable.",
+                URI.create(request.getRequestURI())
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(HttpServletRequest request) {
+        ErrorResponse response = new ErrorResponse(
+                VALIDATION_ERROR,
+                "Unsupported media type",
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE.value(),
+                "The request content type is not supported.",
+                URI.create(request.getRequestURI())
+        );
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(response);
     }
 
     @ExceptionHandler(Exception.class)
