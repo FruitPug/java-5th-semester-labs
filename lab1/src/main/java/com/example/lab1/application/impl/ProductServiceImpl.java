@@ -1,11 +1,10 @@
 package com.example.lab1.application.impl;
 
+import com.example.lab1.application.CategoryService;
 import com.example.lab1.application.ProductService;
 import com.example.lab1.domain.model.Category;
 import com.example.lab1.domain.model.Product;
-import com.example.lab1.domain.repository.CategoryRepository;
 import com.example.lab1.domain.repository.ProductRepository;
-import com.example.lab1.domain.exception.CategoryNotFoundException;
 import com.example.lab1.domain.exception.ProductNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,13 +18,11 @@ import java.util.UUID;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
-    private final CategoryRepository categoryRepository;
+    private final CategoryService categoryService;
 
     @Override
     public Product createProduct(Product product) {
-        Category category = categoryRepository.findById(product.getCategory().getId())
-                .orElseThrow(() ->
-                        new CategoryNotFoundException(product.getCategory().getId()));
+        Category category = categoryService.getCategoryById(product.getCategory().getId());
 
         product.setCategory(category);
 
@@ -47,9 +44,7 @@ public class ProductServiceImpl implements ProductService {
     public Product updateProduct(Product updatedProduct, UUID id) {
         Product existingProduct = getProductById(id);
 
-        Category category = categoryRepository.findById(updatedProduct.getCategory().getId())
-                .orElseThrow(() ->
-                        new CategoryNotFoundException(updatedProduct.getCategory().getId()));
+        Category category = categoryService.getCategoryById(updatedProduct.getCategory().getId());
 
         existingProduct.updateDetails(
                 updatedProduct.getName(),
