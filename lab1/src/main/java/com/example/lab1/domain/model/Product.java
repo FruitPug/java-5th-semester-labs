@@ -29,6 +29,14 @@ public class Product {
         setQuantity(quantity);
     }
 
+    public void updateDetails(String name, String description, BigDecimal price, Category category, Integer quantity) {
+        setName(name);
+        setDescription(description);
+        setPrice(price);
+        setCategory(category);
+        setQuantity(quantity);
+    }
+
     public void setName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Product name must not be blank");
