@@ -1,4 +1,4 @@
-package com.example.lab1.application.mapper;
+package com.example.lab1.presentation.mapper;
 
 import com.example.lab1.application.dto.request.CreateProductRequest;
 import com.example.lab1.application.dto.request.UpdateProductRequest;
@@ -8,7 +8,6 @@ import com.example.lab1.domain.model.Product;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
-import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface ProductMapper {
@@ -20,12 +19,7 @@ public interface ProductMapper {
     @Mapping(target = "name", source = "request.name")
     Product toDomain(CreateProductRequest request, Category category);
 
-    @Mapping(target = "id", ignore = true)
     @Mapping(target = "category", source = "category")
     @Mapping(target = "name", source = "request.name")
-    Product toDomain(
-            UpdateProductRequest request,
-            Category category,
-            @MappingTarget Product product
-    );
+    Product toDomain(UpdateProductRequest request, Category category);
 }
