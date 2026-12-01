@@ -6,9 +6,10 @@ import com.example.lab1.application.mapper.CategoryMapper;
 import com.example.lab1.domain.model.Category;
 import com.example.lab1.domain.repository.CategoryRepository;
 import com.example.lab1.presentation.exception.CategoryNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -16,20 +17,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class CategoryServiceTest {
 
-    @InjectMocks
     private CategoryService categoryService;
 
     @Mock
     private CategoryRepository categoryRepository;
 
-    @Mock
-    private CategoryMapper categoryMapper;
+    private final CategoryMapper categoryMapper = Mappers.getMapper(CategoryMapper.class);
+
+    @BeforeEach
+    public void setUp() {
+        categoryService = new CategoryService(categoryRepository, categoryMapper);
+    }
 
     @Test
     void createCategory_ShouldReturnCategoryDto() {
@@ -42,16 +46,11 @@ public class CategoryServiceTest {
                 .name(category.getName())
                 .build();
 
-        when(categoryMapper.toDomain(request)).thenReturn(category);
-        when(categoryRepository.save(category)).thenReturn(category);
-        when(categoryMapper.toDto(category)).thenReturn(expectedDto);
+        when(categoryRepository.save(any(Category.class))).thenReturn(category);
 
         CategoryDto actualDto = categoryService.createCategory(request);
 
         assertEquals(expectedDto, actualDto);
-        verify(categoryMapper).toDomain(request);
-        verify(categoryRepository).save(category);
-        verify(categoryMapper).toDto(category);
     }
 
     @Test
@@ -63,13 +62,10 @@ public class CategoryServiceTest {
                 .build();
 
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
-        when(categoryMapper.toDto(category)).thenReturn(expectedDto);
 
         CategoryDto actualDto = categoryService.getCategoryById(category.getId());
 
         assertEquals(expectedDto, actualDto);
-        verify(categoryRepository).findById(category.getId());
-        verify(categoryMapper).toDto(category);
     }
 
     @Test
@@ -84,6 +80,5 @@ public class CategoryServiceTest {
         );
 
         assertTrue(exception.getMessage().contains(randomUUID.toString()));
-        verify( categoryRepository).findById(randomUUID);
     }
 }

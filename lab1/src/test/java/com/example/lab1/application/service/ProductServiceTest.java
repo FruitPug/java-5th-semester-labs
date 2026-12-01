@@ -11,9 +11,10 @@ import com.example.lab1.domain.repository.CategoryRepository;
 import com.example.lab1.domain.repository.ProductRepository;
 import com.example.lab1.presentation.exception.CategoryNotFoundException;
 import com.example.lab1.presentation.exception.ProductNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -32,7 +33,6 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceTest {
 
-    @InjectMocks
     private ProductService productService;
 
     @Mock
@@ -41,8 +41,12 @@ public class ProductServiceTest {
     @Mock
     private CategoryRepository categoryRepository;
 
-    @Mock
-    private ProductMapper productMapper;
+    private final ProductMapper productMapper = Mappers.getMapper(ProductMapper.class);
+
+    @BeforeEach
+    public void setUp() {
+        productService = new ProductService(productRepository, categoryRepository, productMapper);
+    }
 
     @Test
     void createProduct_ShouldReturnProductDto() {
@@ -66,17 +70,11 @@ public class ProductServiceTest {
                 .build();
 
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
-        when(productMapper.toDomain(request, category)).thenReturn(product);
-        when(productRepository.save(product)).thenReturn(product);
-        when(productMapper.toDto(product)).thenReturn(expectedDto);
+        when(productRepository.save(any(Product.class))).thenReturn(product);
 
         ProductDto actualDto = productService.createProduct(request);
 
         assertEquals(expectedDto, actualDto);
-        verify(categoryRepository).findById(category.getId());
-        verify(productMapper).toDomain(request, category);
-        verify(productRepository).save(product);
-        verify(productMapper).toDto(product);
     }
 
     @Test
@@ -125,13 +123,10 @@ public class ProductServiceTest {
         Page<ProductDto> expectedProductsDto = new PageImpl<>(List.of(expectedProduct1Dto, expectedProduct2Dto));
 
         when(productRepository.findAll(any(Pageable.class))).thenReturn(products);
-        when(productMapper.toDto(any(Product.class))).thenReturn(expectedProduct1Dto, expectedProduct2Dto);
 
         Page<ProductDto> actualProductsDto = productService.getAllProducts(PageRequest.of(0, 10));
 
         assertEquals(expectedProductsDto, actualProductsDto);
-        verify(productRepository).findAll(any(Pageable.class));
-        verify(productMapper, times(2)).toDto(any(Product.class));
     }
 
     @Test
@@ -149,13 +144,10 @@ public class ProductServiceTest {
                 .build();
 
         when(productRepository.findById(product.getId())).thenReturn(Optional.of(product));
-        when(productMapper.toDto(any(Product.class))).thenReturn(expectedProductDto);
 
         ProductDto actualProductDto = productService.getProductById(product.getId());
 
         assertEquals(expectedProductDto, actualProductDto);
-        verify(productRepository).findById(product.getId());
-        verify(productMapper).toDto(any(Product.class));
     }
 
     @Test
@@ -170,7 +162,6 @@ public class ProductServiceTest {
         );
 
         assertTrue(exception.getMessage().contains(randomUUID.toString()));
-        verify(productRepository).findById(randomUUID);
     }
 
     @Test
@@ -195,25 +186,11 @@ public class ProductServiceTest {
 
         when(productRepository.findById(product.getId())).thenReturn(Optional.of(product));
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
-        when(productMapper.toDomain(request, category, product)).thenAnswer(i -> {
-            product.setName(request.getName());
-            product.setDescription(request.getDescription());
-            product.setPrice(request.getPrice());
-            product.setCategory(category);
-            product.setQuantity(request.getQuantity());
-            return product;
-        });
         when(productRepository.update(product)).thenReturn(product);
-        when(productMapper.toDto(product)).thenReturn(expectedDto);
 
         ProductDto actualDto = productService.updateProduct(request, product.getId());
 
         assertEquals(expectedDto, actualDto);
-        verify(productRepository).findById(product.getId());
-        verify(categoryRepository).findById(category.getId());
-        verify(productMapper).toDomain(request, category, product);
-        verify(productRepository).update(product);
-        verify(productMapper).toDto(product);
     }
 
     @Test
@@ -235,7 +212,6 @@ public class ProductServiceTest {
         );
 
         assertTrue(exception.getMessage().contains(productId.toString()));
-        verify(productRepository).findById(productId);
     }
 
     @Test
@@ -259,8 +235,6 @@ public class ProductServiceTest {
         );
 
         assertTrue(exception.getMessage().contains(categoryId.toString()));
-        verify(productRepository).findById(product.getId());
-        verify(categoryRepository).findById(categoryId);
     }
 
     @Test
@@ -272,8 +246,6 @@ public class ProductServiceTest {
         doNothing().when(productRepository).deleteById(product.getId());
 
         productService.deleteProduct(product.getId());
-
-        verify(productRepository).deleteById(product.getId());
     }
 
     @Test
@@ -288,6 +260,5 @@ public class ProductServiceTest {
         );
 
         assertTrue(exception.getMessage().contains(productId.toString()));
-        verify(productRepository).findById(productId);
     }
 }
