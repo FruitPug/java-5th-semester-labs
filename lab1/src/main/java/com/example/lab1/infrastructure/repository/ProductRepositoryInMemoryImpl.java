@@ -2,7 +2,7 @@ package com.example.lab1.infrastructure.repository;
 
 import com.example.lab1.domain.model.Product;
 import com.example.lab1.domain.repository.ProductRepository;
-import com.example.lab1.presentation.exception.ProductNotFoundException;
+import com.example.lab1.domain.exception.ProductNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;

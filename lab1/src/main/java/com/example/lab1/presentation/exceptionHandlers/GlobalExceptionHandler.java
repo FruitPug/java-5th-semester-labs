@@ -1,5 +1,7 @@
-package com.example.lab1.presentation.exception;
+package com.example.lab1.presentation.exceptionHandlers;
 
+import com.example.lab1.domain.exception.CategoryNotFoundException;
+import com.example.lab1.domain.exception.ProductNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

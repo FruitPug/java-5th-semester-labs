@@ -1,4 +1,4 @@
-package com.example.lab1.presentation.exception;
+package com.example.lab1.presentation.exceptionHandlers;
 
 import java.net.URI;
 
