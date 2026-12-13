@@ -1,5 +1,6 @@
 package com.example.lab1.infrastructure.repository;
 
+import com.example.lab1.domain.exception.ProductNotFoundException;
 import com.example.lab1.domain.model.Product;
 import com.example.lab1.domain.repository.ProductRepository;
 import com.example.lab1.infrastructure.mapper.ProductInfrastructureMapper;
@@ -42,9 +43,19 @@ public class ProductRepositoryImpl implements ProductRepository {
 
     @Override
     public Product update(Product product) {
-        return productMapper.toDomain(
-                jpaProductRepository.save(toEntityWithCategory(product))
-        );
+        ProductEntity entity = jpaProductRepository.findById(product.getId())
+                .orElseThrow(() -> new ProductNotFoundException(product.getId()));
+
+        CategoryEntity category = jpaCategoryRepository
+                .findById(product.getCategory().getId())
+                .orElseThrow(() ->
+                        new CategoryNotFoundException(product.getCategory().getId())
+                );
+
+        productMapper.updateEntity(product, entity);
+        entity.setCategory(category);
+
+        return productMapper.toDomain(entity);
     }
 
     @Override
