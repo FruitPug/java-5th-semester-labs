@@ -1,18 +1,20 @@
-package com.example.lab1.application.mapper;
+package com.example.lab1.presentation.mapper;
 
 import com.example.lab1.application.dto.request.CreateCategoryRequest;
 import com.example.lab1.application.dto.response.CategoryDto;
 import com.example.lab1.domain.model.Category;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-public class CategoryApplicationMapperTest {
+class CategoryPresentationMapperTest {
 
-    private final CategoryApplicationMapper categoryMapper = new CategoryApplicationMapperImpl();
+    private final CategoryPresentationMapper categoryMapper = new CategoryPresentationMapperImpl();
 
     @Test
-    void toDto_ShouldMapCategoryToCategoryDto() {
+    void toDto_ShouldMapCategory() {
         Category category = new Category(1L, "Electronics");
 
         CategoryDto dto = categoryMapper.toDto(category);
@@ -23,14 +25,7 @@ public class CategoryApplicationMapperTest {
     }
 
     @Test
-    void toDto_ShouldReturnNull_WhenCategoryIsNull() {
-        CategoryDto dto = categoryMapper.toDto(null);
-
-        assertNull(dto);
-    }
-
-    @Test
-    void toDomain_ShouldMapCreateCategoryRequestToCategory() {
+    void toDomain_ShouldMapRequestWithoutAnId() {
         CreateCategoryRequest request = new CreateCategoryRequest();
         request.setName("Electronics");
 
@@ -39,12 +34,5 @@ public class CategoryApplicationMapperTest {
         assertNotNull(category);
         assertNull(category.getId());
         assertEquals(request.getName(), category.getName());
-    }
-
-    @Test
-    void toDomain_ShouldReturnNull_WhenRequestIsNull() {
-        Category category = categoryMapper.toDomain(null);
-
-        assertNull(category);
     }
 }

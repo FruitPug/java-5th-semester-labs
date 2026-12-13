@@ -7,7 +7,7 @@ import com.example.lab1.infrastructure.persistence.entity.CategoryEntity;
 import com.example.lab1.infrastructure.persistence.entity.ProductEntity;
 import com.example.lab1.infrastructure.persistence.repository.JpaCategoryRepository;
 import com.example.lab1.infrastructure.persistence.repository.JpaProductRepository;
-import com.example.lab1.presentation.exception.CategoryNotFoundException;
+import com.example.lab1.domain.exception.CategoryNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

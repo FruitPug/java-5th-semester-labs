@@ -11,7 +11,7 @@ import com.example.lab1.infrastructure.persistence.entity.OrderItemEntity;
 import com.example.lab1.infrastructure.persistence.entity.ProductEntity;
 import com.example.lab1.infrastructure.persistence.repository.JpaCustomerOrderRepository;
 import com.example.lab1.infrastructure.persistence.repository.JpaProductRepository;
-import com.example.lab1.presentation.exception.ProductNotFoundException;
+import com.example.lab1.domain.exception.ProductNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,4 +1,4 @@
-package com.example.lab1.presentation.exception;
+package com.example.lab1.domain.exception;
 
 public class OrderNotFoundException extends RuntimeException {
 

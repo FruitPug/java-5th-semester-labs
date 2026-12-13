@@ -1,9 +1,12 @@
 package com.example.lab1.presentation.controller;
 
 import com.example.lab1.application.dto.request.CreateOrderItemRequest;
-import com.example.lab1.application.service.CustomerOrderService;
+import com.example.lab1.application.CustomerOrderService;
+import com.example.lab1.application.ProductService;
 import com.example.lab1.domain.model.CustomerOrder;
 import com.example.lab1.domain.model.MostPurchasedProduct;
+import com.example.lab1.domain.model.OrderItem;
+import com.example.lab1.domain.model.Product;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -21,12 +24,19 @@ import java.util.List;
 public class CustomerOrderController {
 
     private final CustomerOrderService customerOrderService;
+    private final ProductService productService;
 
     @PostMapping
     public ResponseEntity<CustomerOrder> createOrder(
             @RequestBody @NotEmpty List<@Valid CreateOrderItemRequest> items
     ) {
-        CustomerOrder createdOrder = customerOrderService.createOrder(items);
+        List<OrderItem> orderItems = items.stream()
+                .map(item -> {
+                    Product product = productService.getProductById(item.getProductId());
+                    return new OrderItem(null, product, item.getQuantity(), product.getPrice());
+                })
+                .toList();
+        CustomerOrder createdOrder = customerOrderService.createOrder(orderItems);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
