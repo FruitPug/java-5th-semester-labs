@@ -41,7 +41,7 @@ class SecurityConfigTest {
     @MockitoBean
     private CategoryService categoryService;
 
-    @MockitoBean
+    @MockitoBean(name = "jwtDecoderByJwkKeySetUri")
     private JwtDecoder jwtDecoder;
 
     @BeforeEach

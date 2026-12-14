@@ -31,7 +31,7 @@ class CategoryControllerHttpTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @MockitoBean(name = "jwtDecoderByJwkKeySetUri")
     private JwtDecoder jwtDecoder;
 
     @MockitoBean
