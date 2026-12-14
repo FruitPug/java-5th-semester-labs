@@ -15,6 +15,6 @@ public interface OrderItemInfrastructureMapper {
     OrderItem toDomain(OrderItemEntity entity);
 
     @Mapping(target = "order", ignore = true)
-    @Mapping(target = "product", ignore = true)
+    @Mapping(target = "product.id", source = "product.id")
     OrderItemEntity toEntity(OrderItem item);
 }

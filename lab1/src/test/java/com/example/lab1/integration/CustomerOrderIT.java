@@ -1,6 +1,9 @@
 package com.example.lab1.integration;
 
 import com.example.lab1.domain.model.OrderStatus;
+import com.example.lab1.domain.model.Category;
+import com.example.lab1.domain.model.OrderItem;
+import com.example.lab1.domain.model.Product;
 import com.example.lab1.infrastructure.persistence.entity.CategoryEntity;
 import com.example.lab1.infrastructure.persistence.entity.CustomerOrderEntity;
 import com.example.lab1.infrastructure.persistence.entity.OrderItemEntity;
@@ -12,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -30,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser
 class CustomerOrderIT extends IntegrationTestBase {
 
     @Autowired
@@ -43,6 +48,103 @@ class CustomerOrderIT extends IntegrationTestBase {
 
     @Autowired
     private JpaCustomerOrderRepository orders;
+
+    @Test
+    void createsOrderItemWithValidValues() {
+        Product product = new Product(
+                1L,
+                "Order test product",
+                "Test product",
+                new BigDecimal("12.50"),
+                new Category(1L, "Order test category"),
+                10
+        );
+
+        OrderItem item = new OrderItem(2L, product, 3, new BigDecimal("12.50"));
+
+        assertThat(item.getId()).isEqualTo(2L);
+        assertThat(item.getProduct()).isSameAs(product);
+        assertThat(item.getQuantity()).isEqualTo(3);
+        assertThat(item.getUnitPrice()).isEqualByComparingTo("12.50");
+    }
+
+    @Test
+    void rejectsNullOrNonPositiveOrderItemQuantity() {
+        Product product = domainProduct();
+
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> new OrderItem(1L, product, 0, new BigDecimal("12.50"))
+        );
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> new OrderItem(1L, product, -1, new BigDecimal("12.50"))
+        );
+    }
+
+    @Test
+    void rejectsNullOrNonPositiveOrderItemPrice() {
+        Product product = domainProduct();
+
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> new OrderItem(1L, product, 1, null)
+        );
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> new OrderItem(1L, product, 1, BigDecimal.ZERO)
+        );
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> new OrderItem(1L, product, 1, new BigDecimal("-0.01"))
+        );
+    }
+
+    @Test
+    void createsAndRetrievesOrderWithMultiplePersistedItems() throws Exception {
+        ProductEntity firstProduct = createProduct();
+        ProductEntity secondProduct = createProduct(
+                firstProduct.getCategory(),
+                "Second order test product",
+                new BigDecimal("18.75")
+        );
+
+        String response = mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(items(firstProduct.getId(), secondProduct.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.items").isArray())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].product.id").value(firstProduct.getId()))
+                .andExpect(jsonPath("$.items[0].quantity").value(2))
+                .andExpect(jsonPath("$.items[0].unitPrice").value(12.50))
+                .andExpect(jsonPath("$.items[1].product.id").value(secondProduct.getId()))
+                .andExpect(jsonPath("$.items[1].quantity").value(3))
+                .andExpect(jsonPath("$.items[1].unitPrice").value(18.75))
+                .andReturn().getResponse().getContentAsString();
+
+        long orderId = objectMapper.readTree(response).get("id").asLong();
+        firstProduct.setPrice(new BigDecimal("20.00"));
+        secondProduct.setPrice(new BigDecimal("30.00"));
+        entityManager.flush();
+        entityManager.clear();
+
+        CustomerOrderEntity saved = orders.findById(orderId).orElseThrow();
+        assertThat(saved.getItems()).hasSize(2);
+
+        OrderItemEntity savedFirst = saved.getItems().stream()
+                .filter(item -> item.getProduct().getId().equals(firstProduct.getId()))
+                .findFirst().orElseThrow();
+        assertThat(savedFirst.getQuantity()).isEqualTo(2);
+        assertThat(savedFirst.getUnitPrice()).isEqualByComparingTo("12.50");
+
+        OrderItemEntity savedSecond = saved.getItems().stream()
+                .filter(item -> item.getProduct().getId().equals(secondProduct.getId()))
+                .findFirst().orElseThrow();
+        assertThat(savedSecond.getQuantity()).isEqualTo(3);
+        assertThat(savedSecond.getUnitPrice()).isEqualByComparingTo("18.75");
+
+        mockMvc.perform(get("/api/orders/{id}", orderId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].product.id").value(firstProduct.getId()))
+                .andExpect(jsonPath("$.items[1].product.id").value(secondProduct.getId()));
+    }
 
     @Test
     void createsAndRetrievesOrderWithPersistedPriceSnapshot() throws Exception {
@@ -182,10 +284,14 @@ class CustomerOrderIT extends IntegrationTestBase {
         CategoryEntity category = new CategoryEntity();
         category.setName("Order test category");
         entityManager.persist(category);
+        return createProduct(category, "Order test product", new BigDecimal("12.50"));
+    }
+
+    private ProductEntity createProduct(CategoryEntity category, String name, BigDecimal price) {
         ProductEntity product = new ProductEntity();
-        product.setName("Order test product");
+        product.setName(name);
         product.setDescription("Test product");
-        product.setPrice(new BigDecimal("12.50"));
+        product.setPrice(price);
         product.setQuantity(10);
         product.setCategory(category);
         entityManager.persist(product);
@@ -193,7 +299,23 @@ class CustomerOrderIT extends IntegrationTestBase {
         return product;
     }
 
+    private Product domainProduct() {
+        return new Product(
+                1L,
+                "Order test product",
+                "Test product",
+                new BigDecimal("12.50"),
+                new Category(1L, "Order test category"),
+                10
+        );
+    }
+
     private String items(Long productId, int quantity) {
         return "[{\"productId\":" + productId + ",\"quantity\":" + quantity + "}]";
+    }
+
+    private String items(Long firstProductId, Long secondProductId) {
+        return "[{\"productId\":" + firstProductId + ",\"quantity\":" + 2 + "},"
+                + "{\"productId\":" + secondProductId + ",\"quantity\":" + 3 + "}]";
     }
 }

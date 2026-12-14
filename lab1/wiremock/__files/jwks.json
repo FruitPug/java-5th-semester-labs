@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "lab1-dev-key",
+      "n": "0TiANMBF2gbqM9FUCrzWeXVZFTLK-u-kWm__1Kw4nbiTp1dq8zE-iwS8-7SJdDUHSewWh-y7S7W62rgAc53JcTvrWr8wTd6hb5AelIP3MlIOHd9b0qwnEPyMXF3eUK04ThlytVxfiNf0aX0lhqq6s_SkcqzUDYlbzXnNPcj4b5MrcF2lJet0zZXN7fG7B_LsEetPmWNZXs4GLZQPR5Nc7uRkutnJ2-8fc7Jo3eerAwDVd16njxgAcH0IVZOP9sOUAh4NUDowTBbrR3jhanJzaCpmSFCSoNpVbi5nagVl7j7RzgDPacXKbIK5-rFqDMDhHnCUd8evCZs-DaMxYTbyjw",
+      "e": "AQAB"
+    }
+  ]
+}

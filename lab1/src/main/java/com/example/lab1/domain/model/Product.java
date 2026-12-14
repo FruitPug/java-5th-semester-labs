@@ -81,4 +81,18 @@ public class Product {
 
         this.quantity = quantity;
     }
+
+    public void updateDetails(
+            String name,
+            String description,
+            BigDecimal price,
+            Category category,
+            Integer quantity
+    ) {
+        setName(name);
+        setDescription(description);
+        setPrice(price);
+        setCategory(category);
+        setQuantity(quantity);
+    }
 }
