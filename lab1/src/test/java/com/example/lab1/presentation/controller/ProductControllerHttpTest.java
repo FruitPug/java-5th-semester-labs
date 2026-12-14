@@ -7,12 +7,15 @@ import com.example.lab1.domain.model.Category;
 import com.example.lab1.domain.model.Product;
 import com.example.lab1.presentation.exceptionHandler.GlobalExceptionHandler;
 import com.example.lab1.presentation.mapper.ProductPresentationMapperImpl;
+import com.example.lab1.infrastructure.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -30,11 +33,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
-@Import({GlobalExceptionHandler.class, ProductPresentationMapperImpl.class})
+@Import({GlobalExceptionHandler.class, ProductPresentationMapperImpl.class, SecurityConfig.class})
+@WithMockUser
 class ProductControllerHttpTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @MockitoBean
     private ProductService productService;

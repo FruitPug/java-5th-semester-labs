@@ -5,10 +5,13 @@ import com.example.lab1.domain.exception.CategoryNotFoundException;
 import com.example.lab1.domain.model.Category;
 import com.example.lab1.presentation.exceptionHandler.GlobalExceptionHandler;
 import com.example.lab1.presentation.mapper.CategoryPresentationMapperImpl;
+import com.example.lab1.infrastructure.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,11 +24,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CategoryController.class)
-@Import({GlobalExceptionHandler.class, CategoryPresentationMapperImpl.class})
+@Import({GlobalExceptionHandler.class, CategoryPresentationMapperImpl.class, SecurityConfig.class})
+@WithMockUser
 class CategoryControllerHttpTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @MockitoBean
     private CategoryService categoryService;
