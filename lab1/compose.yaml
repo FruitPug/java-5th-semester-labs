@@ -17,5 +17,13 @@ services:
       timeout: 3s
       retries: 20
 
+  wiremock:
+    image: wiremock/wiremock:3.9.1
+    container_name: cosmoMP_wiremock
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./wiremock:/home/wiremock
+
 volumes:
   cosmoMP_data:
