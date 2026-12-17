@@ -1,5 +1,6 @@
 package com.example.lab1.presentation.exceptionHandler;
 
+import com.example.lab1.domain.exception.ApiKeyAuthenticationException;
 import com.example.lab1.domain.exception.CategoryNotFoundException;
 import com.example.lab1.domain.exception.OrderNotFoundException;
 import com.example.lab1.domain.exception.ProductNotFoundException;
@@ -9,6 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -95,6 +98,43 @@ class GlobalExceptionHandlerTest {
 
         assertProblem(response.getBody(), "Internal server error", HttpStatus.INTERNAL_SERVER_ERROR,
                 "An unexpected error has occurred.", "https://cosmo-cats.market/errors/internal", "/api/unexpected");
+    }
+
+    @Test
+    void handleInvalidApiKey_ShouldReturnUnauthorizedProblem() {
+        request.setRequestURI("/api/products");
+
+        ResponseEntity<ProblemDetail> response =
+                exceptionHandler.handleInvalidApiKey(new ApiKeyAuthenticationException("Invalid API key"), request);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertProblem(response.getBody(), "Unauthorized", HttpStatus.UNAUTHORIZED, "Invalid API key.",
+                "https://cosmo-cats.market/errors/unauthorized", "/api/products");
+    }
+
+    @Test
+    void handleInvalidBearerToken_ShouldReturnUnauthorizedProblem() {
+        request.setRequestURI("/api/products");
+
+        ResponseEntity<ProblemDetail> response =
+                exceptionHandler.handleInvalidBearerToken(new OAuth2AuthenticationException("invalid_token"), request);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertProblem(response.getBody(), "Unauthorized", HttpStatus.UNAUTHORIZED, "Invalid or expired bearer token.",
+                "https://cosmo-cats.market/errors/unauthorized", "/api/products");
+    }
+
+    @Test
+    void handleAuthenticationRequired_ShouldReturnUnauthorizedProblem() {
+        request.setRequestURI("/api/products");
+
+        ResponseEntity<ProblemDetail> response =
+                exceptionHandler.handleAuthenticationRequired(new InsufficientAuthenticationException("no credentials"), request);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertProblem(response.getBody(), "Unauthorized", HttpStatus.UNAUTHORIZED,
+                "Authentication is required: provide a Bearer token or an API key header.",
+                "https://cosmo-cats.market/errors/unauthorized", "/api/products");
     }
 
     private static void assertProblem(
