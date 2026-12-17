@@ -34,13 +34,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(CustomerOrderController.class)
 @Import({GlobalExceptionHandler.class, SecurityConfig.class})
-@WithMockUser
+@WithMockUser(authorities = SecurityConfig.WRITE_AUTHORITY)
 class CustomerOrderControllerHttpTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @MockitoBean(name = "jwtDecoderByJwkKeySetUri")
     private JwtDecoder jwtDecoder;
 
     @MockitoBean

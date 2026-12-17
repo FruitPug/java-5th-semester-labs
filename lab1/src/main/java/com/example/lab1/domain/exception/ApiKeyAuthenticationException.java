@@ -1,4 +1,4 @@
-package com.example.lab1.infrastructure.security;
+package com.example.lab1.domain.exception;
 
 import org.springframework.security.core.AuthenticationException;
 

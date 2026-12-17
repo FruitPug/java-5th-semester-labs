@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PRIVATE_KEY = ROOT / "scripts" / "dev-private-key.pem"
 JWKS = ROOT / "wiremock" / "__files" / "jwks.json"
 KID = "lab1-dev-key"
+SCOPE = " ".join(a for a in sys.argv[1:] if not a.startswith("--")) or "api.read api.write"
 
 
 def b64url(number: int) -> str:
@@ -42,7 +43,7 @@ def main():
     write_jwks(key)
     now = int(time.time())
     token = jwt.encode(
-        {"sub": "dev-user", "iss": "http://localhost:8089", "iat": now, "exp": now + 24 * 3600},
+        {"sub": "dev-user", "iss": "http://localhost:8089", "scope": SCOPE, "iat": now, "exp": now + 24 * 3600},
         key, algorithm="RS256", headers={"kid": KID})
     print(token)
 
