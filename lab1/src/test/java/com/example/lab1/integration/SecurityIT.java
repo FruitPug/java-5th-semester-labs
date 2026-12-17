@@ -1,11 +1,13 @@
 package com.example.lab1.integration;
 
 import org.junit.jupiter.api.Test;
+import com.example.lab1.infrastructure.security.TestApiKeys;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -16,10 +18,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "app.security.api-keys=it-key")
 class SecurityIT extends IntegrationTestBase {
 
     private static final String MISSING_CATEGORY_URL = "/api/categories/" + Long.MAX_VALUE;
+
+    @DynamicPropertySource
+    static void apiKeyHashes(DynamicPropertyRegistry registry) {
+        registry.add("app.security.api-key-hashes", () -> TestApiKeys.sha256Hex("it-key"));
+    }
 
     @Autowired
     private MockMvc mockMvc;

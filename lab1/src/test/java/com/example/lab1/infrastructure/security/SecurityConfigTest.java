@@ -14,6 +14,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -31,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(value = CategoryController.class, properties = "app.security.api-keys=test-key,second-key")
+@WebMvcTest(CategoryController.class)
 @Import({GlobalExceptionHandler.class, CategoryPresentationMapperImpl.class, SecurityConfig.class})
 class SecurityConfigTest {
 
@@ -39,6 +41,12 @@ class SecurityConfigTest {
     private static final String CATEGORY_URL = "/api/categories/1";
     private static final String CATEGORIES_URL = "/api/categories";
     private static final String CATEGORY_JSON = "{\"name\":\"Electronics\"}";
+
+    @DynamicPropertySource
+    static void apiKeyHashes(DynamicPropertyRegistry registry) {
+        registry.add("app.security.api-key-hashes",
+                () -> TestApiKeys.sha256Hex("test-key") + "," + TestApiKeys.sha256Hex("second-key"));
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -107,6 +115,15 @@ class SecurityConfigTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", "ApiKey"))
                 .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.detail").value("Invalid API key."));
+
+        verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    void configuredDigest_ShouldNotWorkAsApiKey() throws Exception {
+        mockMvc.perform(get(CATEGORY_URL).header(API_KEY_HEADER, TestApiKeys.sha256Hex("test-key")))
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Invalid API key."));
 
         verifyNoInteractions(categoryService);

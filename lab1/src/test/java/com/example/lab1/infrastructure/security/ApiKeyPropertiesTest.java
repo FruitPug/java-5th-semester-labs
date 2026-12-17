@@ -13,28 +13,48 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ApiKeyPropertiesTest {
 
+    private static final String DIGEST = TestApiKeys.sha256Hex("some-key");
+    private static final String OTHER_DIGEST = TestApiKeys.sha256Hex("other-key");
+
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(PropertiesConfiguration.class);
 
     @Test
-    void nullKeys_ShouldBeRejected() {
+    void nullHashes_ShouldBeRejected() {
         assertThatThrownBy(() -> new ApiKeyProperties("X-API-KEY", null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("app.security.api-keys");
+                .hasMessageContaining("app.security.api-key-hashes");
     }
 
     @Test
-    void onlyBlankKeys_ShouldBeRejected() {
+    void onlyBlankHashes_ShouldBeRejected() {
         assertThatThrownBy(() -> new ApiKeyProperties("X-API-KEY", Arrays.asList(" ", "", null)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void blankAndNullKeys_ShouldBeDroppedWhenAKeyRemains() {
-        ApiKeyProperties properties = new ApiKeyProperties("X-API-KEY", Arrays.asList("first", " ", "", null, "second"));
+    void blankAndNullHashes_ShouldBeDroppedWhenADigestRemains() {
+        ApiKeyProperties properties =
+                new ApiKeyProperties("X-API-KEY", Arrays.asList(DIGEST, " ", "", null, OTHER_DIGEST));
 
-        assertThat(properties.apiKeys()).containsExactly("first", "second");
+        assertThat(properties.apiKeyHashes()).containsExactly(DIGEST, OTHER_DIGEST);
         assertThat(properties.apiKeyHeader()).isEqualTo("X-API-KEY");
+    }
+
+    @Test
+    void digestsAreNormalizedToLowerCase() {
+        ApiKeyProperties properties = new ApiKeyProperties("X-API-KEY", List.of(DIGEST.toUpperCase()));
+
+        assertThat(properties.apiKeyHashes()).containsExactly(DIGEST);
+    }
+
+    @Test
+    void plainTextKey_ShouldBeRejectedWithoutEchoingIt() {
+        assertThatThrownBy(() -> new ApiKeyProperties("X-API-KEY", List.of(DIGEST, "my-plain-text-key")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Entry 2")
+                .hasMessageContaining("SHA-256")
+                .satisfies(exception -> assertThat(exception.getMessage()).doesNotContain("my-plain-text-key"));
     }
 
     @Test
@@ -49,17 +69,22 @@ class ApiKeyPropertiesTest {
 
     @Test
     void startup_ShouldFailWhenPropertyIsEmpty() {
-        // this is what "app.security.api-keys=${API_KEYS:}" resolves to when API_KEYS is not set
-        contextRunner.withPropertyValues("app.security.api-keys=").run(context ->
+        contextRunner.withPropertyValues("app.security.api-key-hashes=").run(context ->
                 assertThat(context).hasFailed());
     }
 
     @Test
-    void startup_ShouldSucceedWithAConfiguredKey() {
-        contextRunner.withPropertyValues("app.security.api-keys=some-key,other-key").run(context -> {
+    void startup_ShouldFailWhenAPlainTextKeyIsConfigured() {
+        contextRunner.withPropertyValues("app.security.api-key-hashes=dev-api-key").run(context ->
+                assertThat(context).hasFailed());
+    }
+
+    @Test
+    void startup_ShouldSucceedWithConfiguredDigests() {
+        contextRunner.withPropertyValues("app.security.api-key-hashes=" + DIGEST + "," + OTHER_DIGEST).run(context -> {
             assertThat(context).hasNotFailed();
-            assertThat(context.getBean(ApiKeyProperties.class).apiKeys())
-                    .isEqualTo(List.of("some-key", "other-key"));
+            assertThat(context.getBean(ApiKeyProperties.class).apiKeyHashes())
+                    .isEqualTo(List.of(DIGEST, OTHER_DIGEST));
         });
     }
 

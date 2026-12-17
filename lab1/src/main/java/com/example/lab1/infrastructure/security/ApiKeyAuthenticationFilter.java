@@ -16,17 +16,21 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 
 public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
     static final String PRINCIPAL = "api-key-client";
 
-    private final ApiKeyProperties properties;
+    private final String headerName;
+    private final List<byte[]> keyHashes;
     private final AuthenticationEntryPoint entryPoint;
 
     public ApiKeyAuthenticationFilter(ApiKeyProperties properties, AuthenticationEntryPoint entryPoint) {
-        this.properties = properties;
+        this.headerName = properties.apiKeyHeader();
+        this.keyHashes = properties.apiKeyHashes().stream().map(HexFormat.of()::parseHex).toList();
         this.entryPoint = entryPoint;
     }
 
@@ -36,7 +40,7 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
-        String apiKey = request.getHeader(properties.apiKeyHeader());
+        String apiKey = request.getHeader(headerName);
 
         if (apiKey == null) {
             filterChain.doFilter(request, response);
@@ -58,11 +62,19 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private boolean isValid(String candidate) {
-        byte[] candidateBytes = candidate.getBytes(StandardCharsets.UTF_8);
+        byte[] candidateHash = sha256(candidate);
         boolean valid = false;
-        for (String key : properties.apiKeys()) {
-            valid |= MessageDigest.isEqual(key.getBytes(StandardCharsets.UTF_8), candidateBytes);
+        for (byte[] keyHash : keyHashes) {
+            valid |= MessageDigest.isEqual(keyHash, candidateHash);
         }
         return valid;
+    }
+
+    private static byte[] sha256(String value) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is guaranteed to be available on every JVM", e);
+        }
     }
 }
