@@ -11,8 +11,15 @@ public record ApiKeyProperties(
         List<String> apiKeys
 ) {
     public ApiKeyProperties {
-        apiKeys = apiKeys == null
+        List<String> configuredKeys = apiKeys == null
                 ? List.of()
                 : apiKeys.stream().filter(key -> key != null && !key.isBlank()).toList();
+
+        if (configuredKeys.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "No API key configured: set 'app.security.api-keys' (env var API_KEYS) to at least one non-blank key.");
+        }
+
+        apiKeys = configuredKeys;
     }
 }
