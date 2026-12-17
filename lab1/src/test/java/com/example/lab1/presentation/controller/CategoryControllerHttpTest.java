@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(CategoryController.class)
 @Import({GlobalExceptionHandler.class, CategoryPresentationMapperImpl.class, SecurityConfig.class})
-@WithMockUser
+@WithMockUser(authorities = SecurityConfig.WRITE_AUTHORITY)
 class CategoryControllerHttpTest {
 
     @Autowired

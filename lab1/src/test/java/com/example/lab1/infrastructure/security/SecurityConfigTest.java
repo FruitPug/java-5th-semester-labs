@@ -16,8 +16,11 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -34,6 +37,8 @@ class SecurityConfigTest {
 
     private static final String API_KEY_HEADER = "X-API-KEY";
     private static final String CATEGORY_URL = "/api/categories/1";
+    private static final String CATEGORIES_URL = "/api/categories";
+    private static final String CATEGORY_JSON = "{\"name\":\"Electronics\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -116,7 +121,7 @@ class SecurityConfigTest {
 
     @Test
     void mockJwt_ShouldAuthenticateRequest() throws Exception {
-        mockMvc.perform(get(CATEGORY_URL).with(jwt()))
+        mockMvc.perform(get(CATEGORY_URL).with(jwtWithScope("api.read")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value("Electronics"));
@@ -127,6 +132,7 @@ class SecurityConfigTest {
         Jwt jwt = Jwt.withTokenValue("good-token")
                 .header("alg", "RS256")
                 .subject("dev-user")
+                .claim("scope", "api.read")
                 .build();
         when(jwtDecoder.decode("good-token")).thenReturn(jwt);
 
@@ -146,5 +152,65 @@ class SecurityConfigTest {
                 .andExpect(jsonPath("$.detail").value("Invalid or expired bearer token."));
 
         verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    void apiKey_ShouldNotBeAllowedToWrite() throws Exception {
+        mockMvc.perform(post(CATEGORIES_URL)
+                        .header(API_KEY_HEADER, "test-key")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CATEGORY_JSON))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.instance").value(CATEGORIES_URL));
+
+        verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    void jwtWithReadScopeOnly_ShouldNotBeAllowedToWrite() throws Exception {
+        mockMvc.perform(post(CATEGORIES_URL)
+                        .with(jwtWithScope("api.read"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CATEGORY_JSON))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Forbidden"));
+
+        verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    void jwtWithWriteScope_ShouldBeAllowedToWrite() throws Exception {
+        when(categoryService.createCategory(any(Category.class))).thenReturn(new Category(1L, "Electronics"));
+
+        mockMvc.perform(post(CATEGORIES_URL)
+                        .with(jwtWithScope("api.write"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CATEGORY_JSON))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Electronics"));
+
+        verify(categoryService).createCategory(any(Category.class));
+    }
+
+    @Test
+    void jwtWithWriteScopeOnly_ShouldAlsoBeAllowedToRead() throws Exception {
+        mockMvc.perform(get(CATEGORY_URL).with(jwtWithScope("api.write")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void jwtWithoutApiScopes_ShouldBeForbiddenEvenToRead() throws Exception {
+        mockMvc.perform(get(CATEGORY_URL).with(jwtWithScope("profile")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Forbidden"));
+
+        verifyNoInteractions(categoryService);
+    }
+
+    private static RequestPostProcessor jwtWithScope(String scope) {
+        return jwt().jwt(token -> token.claim("scope", scope));
     }
 }

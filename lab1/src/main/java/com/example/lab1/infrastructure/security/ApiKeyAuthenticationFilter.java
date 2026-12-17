@@ -51,7 +51,7 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                PRINCIPAL, null, List.of(new SimpleGrantedAuthority("ROLE_API_CLIENT"))));
+                PRINCIPAL, null, List.of(new SimpleGrantedAuthority(SecurityConfig.READ_AUTHORITY))));
         SecurityContextHolder.setContext(context);
 
         filterChain.doFilter(request, response);

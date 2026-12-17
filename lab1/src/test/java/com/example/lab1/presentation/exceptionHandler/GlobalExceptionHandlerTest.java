@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -135,6 +136,19 @@ class GlobalExceptionHandlerTest {
         assertProblem(response.getBody(), "Unauthorized", HttpStatus.UNAUTHORIZED,
                 "Authentication is required: provide a Bearer token or an API key header.",
                 "https://cosmo-cats.market/errors/unauthorized", "/api/products");
+    }
+
+    @Test
+    void handleAccessDenied_ShouldReturnForbiddenProblem() {
+        request.setRequestURI("/api/products");
+
+        ResponseEntity<ProblemDetail> response =
+                exceptionHandler.handleAccessDenied(new AccessDeniedException("Access Denied"), request);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        assertProblem(response.getBody(), "Forbidden", HttpStatus.FORBIDDEN,
+                "You do not have permission to perform this action.",
+                "https://cosmo-cats.market/errors/forbidden", "/api/products");
     }
 
     private static void assertProblem(
